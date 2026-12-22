@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+
+{% block title %}{{ doc.original_filename }} &mdash; Smart Document Search{% endblock %}
+
+{% block content %}
+<div class="note-detail-box">
+    <div class="note-detail-header">
+        <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap;">
+            <div>
+                <h2>{{ doc.original_filename }}</h2>
+                <div class="note-detail-meta" style="margin-top: 6px;">
+                    <span class="badge" style="font-weight: 700; text-transform: uppercase;">{{ doc.file_type }}</span>
+                    <span>Document ID: #{{ doc.id }}</span>
+                    <span>&bull;</span>
+                    <span>Size: {{ doc.file_size|format_bytes }}</span>
+                    <span>&bull;</span>
+                    <span>Uploaded: {{ doc.upload_date }}</span>
+                </div>
+            </div>
+            <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
+                {% if doc.file_type == 'pdf' %}
+                    <a href="{{ url_for('view_pdf', id=doc.id) }}" target="_blank" rel="noopener noreferrer" class="btn btn-primary" style="text-decoration: none;">
+                        Open Original PDF &nearr;
+                    </a>
+                {% endif %}
+                <form action="{{ url_for('delete_document_route', id=doc.id) }}" method="POST" class="delete-form" style="display: inline;">
+                    <button type="submit" class="btn btn-danger">Delete Document</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Extracted Text Display -->
+    <h3 style="margin-bottom: 12px; font-size: 1.1rem;">Extracted Text (Indexed)</h3>
+
+    {% if doc.pages and doc.pages|length > 0 %}
+        <!-- PDF Page-by-Page View -->
+        {% for page in doc.pages %}
+        <div id="page-{{ page.page }}" style="margin-bottom: 20px; border: 1px solid #D0D0D0; border-radius: 4px; overflow: hidden;">
+            <div style="background-color: #F7F7F7; padding: 6px 14px; font-weight: 600; font-size: 0.88rem; border-bottom: 1px solid #D0D0D0; color: #444444; display: flex; justify-content: space-between; align-items: center;">
+                <span>Page {{ page.page }}</span>
+                {% if doc.file_type == 'pdf' %}
+                    <a href="{{ url_for('view_pdf', id=doc.id) }}#page={{ page.page }}" target="_blank" rel="noopener noreferrer" style="font-size: 0.82rem; color: #1967D2; text-decoration: none;">
+                        Open Original PDF (Page {{ page.page }}) &nearr;
+                    </a>
+                {% endif %}
+            </div>
+            <div class="note-content-body" style="padding: 14px; margin-bottom: 0; background-color: #FFFFFF;">
+                {{ page.text }}
+            </div>
+        </div>
+        {% endfor %}
+    {% else %}
+        <!-- Plain Text Document View -->
+        <div id="text-view" class="note-content-body" style="padding: 16px; background-color: #F7F7F7; border: 1px solid #D0D0D0; border-radius: 4px;">
+            {{ doc.extracted_text }}
+        </div>
+    {% endif %}
+
+    <div style="border-top: 1px solid #D0D0D0; padding-top: 18px; margin-top: 24px;">
+        <a href="{{ url_for('index') }}" class="btn btn-secondary">&larr; Back to Dashboard</a>
+    </div>
+</div>
+{% endblock %}

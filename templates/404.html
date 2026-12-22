@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+
+{% block title %}Page Not Found &mdash; Smart Notes Search Engine{% endblock %}
+
+{% block content %}
+<div class="empty-state" style="max-width: 600px; margin: 40px auto;">
+    <h2 style="font-size: 2rem; margin-bottom: 8px;">404</h2>
+    <h3>Note or Page Not Found</h3>
+    <p>{{ error_message or "The requested note ID or URL does not exist in the system." }}</p>
+    <div style="margin-top: 20px;">
+        <a href="{{ url_for('index') }}" class="btn btn-primary">&larr; Return to Dashboard</a>
+    </div>
+</div>
+{% endblock %}

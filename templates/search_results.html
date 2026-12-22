@@ -1,0 +1,201 @@
+{% extends "base.html" %}
+
+{% block title %}Search Results for "{{ query }}" &mdash; Smart Document Search{% endblock %}
+
+{% block content %}
+<!-- Search Controls Section -->
+<section class="section-box" style="padding: 18px 24px;">
+    <form action="{{ url_for('search') }}" method="GET" class="search-form" style="margin: 0; display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
+        <input 
+            type="text" 
+            name="q" 
+            class="search-input" 
+            placeholder="Search documents..." 
+            value="{{ query }}"
+            autocomplete="off"
+            style="flex: 2; min-width: 220px;"
+        >
+        <select name="top_k" title="Results Limit" style="padding: 10px 10px; border: 1px solid #CCCCCC; border-radius: 4px; background: #FFFFFF; font-size: 0.9rem; font-family: inherit;">
+            <option value="10" {% if top_k == 10 %}selected{% endif %}>Top 10</option>
+            <option value="20" {% if top_k == 20 %}selected{% endif %}>Top 20</option>
+            <option value="5" {% if top_k == 5 %}selected{% endif %}>Top 5</option>
+        </select>
+        <select name="file_type" title="Filter Document Type" style="padding: 10px 10px; border: 1px solid #CCCCCC; border-radius: 4px; background: #FFFFFF; font-size: 0.9rem; font-family: inherit;">
+            <option value="" {% if not file_type_filter %}selected{% endif %}>All Types</option>
+            <option value="pdf" {% if file_type_filter == 'pdf' %}selected{% endif %}>PDF Only</option>
+            <option value="txt" {% if file_type_filter == 'txt' %}selected{% endif %}>TXT Only</option>
+        </select>
+        <button type="submit" class="btn btn-primary">Search</button>
+        {% if query %}
+            <a href="{{ url_for('search') }}" class="btn btn-secondary" title="Clear query">Clear</a>
+        {% endif %}
+        <a href="{{ url_for('index') }}" class="btn btn-secondary">Dashboard</a>
+    </form>
+</section>
+
+<!-- Results Header -->
+<div class="results-header">
+    <div style="display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 8px;">
+        <div>
+            {% if query %}
+                <h2 style="font-size: 1.3rem;">
+                    Search Results for <span style="color: #111111;">&ldquo;{{ query }}&rdquo;</span>
+                </h2>
+                <div style="font-size: 0.88rem; color: #666666; margin-top: 4px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+                    <span>Found <strong>{{ total_results }}</strong> matching passage{% if total_results != 1 %}s{% endif %}</span>
+                    <span style="margin: 0 2px;">&bull;</span>
+                    <span class="badge" style="background-color: #E8EAED; color: #3C4043; font-weight: 600; text-transform: uppercase;">
+                        Method: TF-IDF
+                    </span>
+                    {% if file_type_filter %}
+                        <span class="badge" style="background-color: #EFEFEF; color: #555555;">Filter: {{ file_type_filter|upper }}</span>
+                    {% endif %}
+                    {% if query_tokens %}
+                        <span style="margin: 0 2px;">&bull;</span>
+                        <span>Keywords:</span>
+                        {% for tok in query_tokens %}
+                            <span class="keyword-pill">{{ tok }}</span>
+                        {% endfor %}
+                    {% endif %}
+                </div>
+            {% else %}
+                <h2 style="font-size: 1.3rem;">Search Documents</h2>
+            {% endif %}
+        </div>
+        <span style="font-size: 0.85rem; color: #777777;">Repository: {{ total_docs_in_db }} document{% if total_docs_in_db != 1 %}s{% endif %}</span>
+    </div>
+</div>
+
+<!-- Empty State / Message Banner -->
+{% if message and not results %}
+<div class="empty-state">
+    <h3>{{ message }}</h3>
+    {% if total_docs_in_db == 0 %}
+        <p>There are no documents uploaded in the repository to search.</p>
+        <div class="btn-group" style="justify-content: center; margin-top: 12px;">
+            <a href="{{ url_for('index') }}" class="btn btn-primary">Upload Document</a>
+        </div>
+    {% else %}
+        <p>Try searching for technical or conceptual terms like <code>operating system</code>, <code>database</code>, <code>network</code>, or <code>scheduling</code>.</p>
+        <div style="margin-top: 12px;">
+            <a href="{{ url_for('index') }}" class="btn btn-secondary">&larr; Return to Dashboard</a>
+        </div>
+    {% endif %}
+</div>
+{% endif %}
+
+<!-- Results List -->
+{% if results %}
+<div class="results-list">
+    {% for item in results %}
+    <div class="result-item">
+        <!-- Result Card Header -->
+        <div class="result-header">
+            <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                <span style="font-weight: 700; color: #888888; font-size: 0.95rem;">#{{ loop.index }}</span>
+                <h3 class="result-title">
+                    <a href="{{ url_for('document_detail', id=item.id) }}">
+                        {% if item.highlighted_filename %}
+                            {{ item.highlighted_filename|safe }}
+                        {% else %}
+                            {{ item.original_filename|default(item.filename) }}
+                        {% endif %}
+                    </a>
+                </h3>
+            </div>
+            <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                <span class="badge" style="font-weight: 700; text-transform: uppercase;">{{ item.file_type }}</span>
+
+                <!-- Display PDF page number if available (For TXT files, no page number is displayed) -->
+                {% if item.file_type == 'pdf' and item.page_number %}
+                    <span class="badge" style="background-color: #E8F0FE; color: #1967D2; border-color: #AECBFA; font-weight: 600;">
+                        Page {{ item.page_number }}
+                    </span>
+                {% endif %}
+
+                <!-- TF-IDF Relevance Score Badge -->
+                <span class="badge badge-score" style="background-color: #E6F4EA; color: #137333; border-color: #CEEAD6;" title="TF-IDF Cosine Similarity Score">
+                    Score: TF-IDF: {{ "%.4f"|format(item.score) if item.score is number else item.score }}
+                </span>
+            </div>
+        </div>
+
+        <!-- Academic Provenance Citation Line -->
+        <div class="provenance-citation">
+            <strong>Source Reference:</strong>
+            <span>Document: <strong>{{ item.original_filename|default(item.filename) }}</strong></span>
+            <span style="margin: 0 4px;">&bull;</span>
+            {% if item.file_type == 'pdf' and item.page_number %}
+                <span>Page: <strong>{{ item.page_number }}</strong></span>
+            {% else %}
+                <span>Page: <em>N/A (Plain Text)</em></span>
+            {% endif %}
+            <span style="margin: 0 4px;">&bull;</span>
+            <span>Passage: <strong>#{{ (item.chunk_index + 1) if (item.chunk_index is defined and item.chunk_index is not none) else 1 }}</strong></span>
+            <span style="margin: 0 4px;">&bull;</span>
+            <span>Length: {{ item.token_count|default(10) }} words</span>
+        </div>
+
+        <!-- Genuine Matched Keywords -->
+        {% if item.matching_keywords and item.matching_keywords|length > 0 %}
+        <div style="font-size: 0.82rem; color: #555555; margin-bottom: 6px;">
+            <strong>Matched Terms:</strong>
+            {% for kw in item.matching_keywords %}
+                <span class="keyword-pill">{{ kw }}</span>
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        <!-- Retrieved Passage Excerpt (Default View) -->
+        <div class="result-excerpt">
+            <span style="font-size: 0.76rem; text-transform: uppercase; color: #777777; display: block; margin-bottom: 4px; font-weight: 600;">Retrieved Passage Excerpt</span>
+            {{ item.excerpt|safe }}
+        </div>
+
+        <!-- Expandable Full Passage Context -->
+        <details class="passage-expand-details">
+            <summary class="passage-expand-summary">
+                <span class="expand-label" data-words="{{ item.token_count }}">&#9656; View full passage text ({{ item.token_count }} words)</span>
+            </summary>
+            <div class="full-passage-box">
+                <div style="font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.5px; color: #777777; margin-bottom: 6px; font-weight: 600;">
+                    Full Passage Content &bull; Passage #{{ (item.chunk_index + 1) if (item.chunk_index is defined and item.chunk_index is not none) else 1 }}
+                </div>
+                {{ item.highlighted_chunk_text|default(item.chunk_text)|safe }}
+            </div>
+        </details>
+
+        <!-- Action Footer / Source Navigation Links -->
+        <div class="result-meta" style="border-top: 1px solid #F0F0F0; padding-top: 8px; margin-top: 8px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;">
+            <div style="font-size: 0.83rem; color: #666666;">
+                <span>Doc ID: #{{ item.id }}</span>
+                <span style="margin: 0 4px;">&bull;</span>
+                <span>Size: {{ item.file_size|format_bytes }}</span>
+                <span style="margin: 0 4px;">&bull;</span>
+                <span>Uploaded: {{ item.upload_date }}</span>
+            </div>
+            <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                {% if item.file_type == 'pdf' and item.page_number %}
+                    <a href="{{ url_for('view_pdf', id=item.id) }}#page={{ item.page_number }}" target="_blank" rel="noopener noreferrer" class="btn btn-primary" style="font-size: 0.82rem; padding: 4px 10px; text-decoration: none;">
+                        Open PDF (Page {{ item.page_number }}) &nearr;
+                    </a>
+                    <a href="{{ url_for('document_detail', id=item.id) }}#page-{{ item.page_number }}" class="btn btn-secondary" style="font-size: 0.82rem; padding: 4px 10px; text-decoration: none;">
+                        Extracted Text &rarr;
+                    </a>
+                {% else %}
+                    <a href="{{ url_for('document_detail', id=item.id) }}" class="btn btn-primary" style="font-size: 0.82rem; padding: 4px 10px; text-decoration: none;">
+                        View Document Text &rarr;
+                    </a>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+
+<div style="margin-top: 24px; text-align: center;">
+    <a href="{{ url_for('index') }}" class="btn btn-secondary">&larr; Back to Dashboard</a>
+</div>
+{% endif %}
+
+{% endblock %}

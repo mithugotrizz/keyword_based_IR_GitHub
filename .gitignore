@@ -1,0 +1,47 @@
+# Python bytecode
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Virtual Environment
+venv/
+.venv/
+env/
+
+# Database files
+*.db
+*.sqlite3
+
+# Pytest / Cache
+.pytest_cache/
+.coverage
+htmlcov/
+
+# IDE files
+.vscode/
+.idea/
+
+# Uploaded documents
+uploads/*
+!uploads/.gitkeep
+
+# Local settings and private keys
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.log
+
+# Local data, including SQLite journals
+/data/*
+!/data/.gitkeep
+*.sqlite
+*.db-*
+*.sqlite-*
+*.sqlite3-*
+
+# Academic submissions may contain student names and IDs
+/project_documentation/
